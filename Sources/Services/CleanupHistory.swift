@@ -75,10 +75,10 @@ enum CleanupHistoryLogic {
         return (number, bytes)
     }
 
-    /// 现在 currentPath 上的文件还是不是记录时的那一个。记录里没有身份（旧记录）或现在拿不到时，当作是同一个。
+    /// 已记录身份但现在读不到时也拒绝恢复。旧记录暂保留原兼容行为。
     static func sameFile(_ record: CleanupRecord, identity: (number: UInt64?, bytes: Int64?)) -> Bool {
-        if let expected = record.fileNumber, let actual = identity.number, expected != actual { return false }
-        if let expected = record.fileBytes, let actual = identity.bytes, expected != actual { return false }
+        if let expected = record.fileNumber, identity.number != expected { return false }
+        if let expected = record.fileBytes, identity.bytes != expected { return false }
         return true
     }
 

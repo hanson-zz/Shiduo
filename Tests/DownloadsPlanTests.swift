@@ -22,6 +22,56 @@ final class DownloadsPlanTests: XCTestCase {
         return map
     }
 
+    func testAutomaticUndoRequiresBothIdentities() {
+        let file = DownloadsPlanLogic.FileIdentity(volume: 1, number: 10)
+        let parent = DownloadsPlanLogic.FileIdentity(volume: 1, number: 20)
+        XCTAssertTrue(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                   expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: parent,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                    expectedParent: parent, actualParent: file))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: nil, actualFile: file,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: nil,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                    expectedParent: parent, actualParent: nil))
+    }
+
+    func testFileIdentityCodableRoundTrip() throws {
+        let identity = DownloadsPlanLogic.FileIdentity(volume: 7, number: 42)
+        XCTAssertEqual(try JSONDecoder().decode(DownloadsPlanLogic.FileIdentity.self,
+                                               from: JSONEncoder().encode(identity)), identity)
+    }
+
+    func testConfirmRejectsStalePreview() {
+        var original = file("report.pdf", .documents)
+        original.identity = .init(volume: 1, number: 42)
+        XCTAssertTrue(DownloadsPlanLogic.matchesPreview(original, fresh: original, now: now))
+        var replaced = original
+        replaced.identity = .init(volume: 1, number: 43)
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: replaced, now: now))
+        var edited = original
+        edited.modified = now.addingTimeInterval(-60)
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: edited, now: now))
+        var resized = original
+        resized.size += 1
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: resized, now: now))
+        var directory = original
+        directory.isDirectory = true
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: directory, now: now))
+        var missingIdentity = original
+        missingIdentity.identity = nil
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: missingIdentity, now: now))
+        var changedVolume = original
+        changedVolume.identity = .init(volume: 2, number: 42)
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: changedVolume, now: now))
+        var changedSource = original
+        changedSource.sourceID = "wechat"
+        XCTAssertFalse(DownloadsPlanLogic.matchesPreview(original, fresh: changedSource, now: now))
+    }
+
     func testSkipsInProgressDownloadsAndFolders() {
         let list = [
             file("a.crdownload"), file("b.download"), file("c.part"), file("d.partial"), file("e.opdownload"),

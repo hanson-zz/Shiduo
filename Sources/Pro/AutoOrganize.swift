@@ -103,7 +103,11 @@ struct OrganizeLogEntry: Codable, Identifiable, Hashable {
     var action: RuleAction
     var undone: Bool = false
 
-    var canUndo: Bool { !undone && to != nil }
+    /// 旧日志解码时两个字段为 nil；不能仅凭历史路径撤销。
+    var destinationIdentity: DownloadsPlanLogic.FileIdentity? = nil
+    var originalParentIdentity: DownloadsPlanLogic.FileIdentity? = nil
+
+    var canUndo: Bool { !undone && to != nil && destinationIdentity != nil && originalParentIdentity != nil }
 }
 
 // MARK: - 执行（不在主线程）
@@ -148,8 +152,11 @@ enum OrganizeEngine {
                 if handled.contains(path) || ignored.contains(path) { continue }
                 // 只在 iCloud 云端的占位文件不动。
                 if url.pathExtension == "icloud" || !FileActions.isLocal(url) { continue }
-                guard let item = FileItem(url: url), rule.matches(item, now: now) else { continue }
-                if let entry = apply(rule, to: url, now: now) {
+                guard let identity = DownloadsPlanLogic.FileIdentity.read(at: path),
+                      let item = FileItem(url: url), rule.matches(item, now: now) else { continue }
+                var preview = OrganizeCandidate(item: item)
+                preview.identity = identity
+                if let entry = apply(rule, to: url, preview: preview, now: now) {
                     entries.append(entry)
                     handled.insert(path)
                 }
@@ -158,8 +165,15 @@ enum OrganizeEngine {
         return (entries, problems)
     }
 
-    static func apply(_ rule: OrganizeRule, to url: URL, now: Date) -> OrganizeLogEntry? {
+    static func apply(_ rule: OrganizeRule, to url: URL, preview: OrganizeCandidate, now: Date) -> OrganizeLogEntry? {
         let fm = FileManager.default
+        guard let parentIdentity = DownloadsPlanLogic.FileIdentity.read(at: url.deletingLastPathComponent().path),
+              url.pathExtension.lowercased() != "icloud", FileActions.isLocal(url),
+              let identity = DownloadsPlanLogic.FileIdentity.read(at: url.path),
+              let fresh = FileItem(url: url), rule.matches(fresh, now: Date()) else { return nil }
+        var current = OrganizeCandidate(item: fresh)
+        current.identity = identity
+        guard DownloadsPlanLogic.matchesPreview(preview, fresh: current, now: Date()) else { return nil }
         switch rule.action {
         case .move:
             guard let destination = rule.destination, !destination.isEmpty else { return nil }
@@ -167,13 +181,16 @@ enum OrganizeEngine {
             let source = url.deletingLastPathComponent().standardizedFileURL.path
             if folder.standardizedFileURL.path == source { return nil }
             // 目标文件夹不在了就不动（run 里已经记成问题）；不自动重新建，免得在旧位置冒出一个同名文件夹。
-            guard fm.fileExists(atPath: folder.path) else { return nil }
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue else { return nil }
             do {
                 let target = uniqueURL(for: url.lastPathComponent, in: folder)
                 // moveItem 遇到同名文件会失败而不是覆盖；uniqueURL 已经避开了同名。
                 try fm.moveItem(at: url, to: target)
                 return OrganizeLogEntry(date: now, ruleName: rule.name, fileName: url.lastPathComponent,
-                                        from: url.path, to: target.path, action: .move)
+                                        from: url.path, to: target.path, action: .move,
+                                        destinationIdentity: DownloadsPlanLogic.FileIdentity.read(at: target.path),
+                                        originalParentIdentity: parentIdentity)
             } catch {
                 AppLog.organize.error("Auto-organize move failed: \(AppLog.describe(error), privacy: .public)")
                 return nil
@@ -187,7 +204,11 @@ enum OrganizeEngine {
                 return nil
             }
             return OrganizeLogEntry(date: now, ruleName: rule.name, fileName: url.lastPathComponent,
-                                    from: url.path, to: resulting?.path, action: .trash)
+                                    from: url.path, to: resulting?.path, action: .trash,
+                                    destinationIdentity: (resulting?.path).flatMap { path in
+                                        DownloadsPlanLogic.FileIdentity.read(at: path)
+                                    },
+                                    originalParentIdentity: parentIdentity)
         }
     }
 
@@ -210,10 +231,17 @@ enum OrganizeEngine {
     /// 把文件放回原处。原处已有同名文件时加编号。返回放回后的路径。
     static func undo(_ entry: OrganizeLogEntry) -> String? {
         let fm = FileManager.default
-        guard let to = entry.to, fm.fileExists(atPath: to) else { return nil }
+        guard entry.canUndo, let to = entry.to, fm.fileExists(atPath: to) else { return nil }
         let original = URL(fileURLWithPath: entry.from)
         let folder = original.deletingLastPathComponent()
-        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        var isDirectory: ObjCBool = false
+        guard fm.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue,
+              DownloadsPlanLogic.canRestore(
+                expectedFile: entry.destinationIdentity,
+                actualFile: DownloadsPlanLogic.FileIdentity.read(at: to),
+                expectedParent: entry.originalParentIdentity,
+                actualParent: DownloadsPlanLogic.FileIdentity.read(at: folder.path)
+              ) else { return nil }
         let target = fm.fileExists(atPath: original.path)
             ? uniqueURL(for: original.lastPathComponent, in: folder)
             : original
@@ -582,7 +610,7 @@ struct AutoOrganizeView: View {
                     ForEach(organizer.log) { entry in
                         LogRow(entry: entry) {
                             if !organizer.undo(entry) {
-                                store.showToast(String(localized: "无法撤销：文件已经不在原来移去的位置"))
+                                store.showToast(String(localized: "无法撤销：文件或原文件夹已变化，或无法核实身份"))
                             }
                         }
                         if entry.id != organizer.log.last?.id {
@@ -672,6 +700,11 @@ private struct LogRow: View {
                     .foregroundStyle(.secondary)
             } else if entry.canUndo {
                 Button("撤销", action: onUndo)
+            } else if entry.to != nil {
+                Image(systemName: "exclamationmark.shield")
+                    .foregroundStyle(.secondary)
+                    .help("无法核实文件身份，请手动恢复")
+                    .accessibilityLabel("无法核实文件身份，请手动恢复")
             }
         }
         .padding(.horizontal, 14)

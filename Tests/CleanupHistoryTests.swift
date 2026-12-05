@@ -151,6 +151,8 @@ final class CleanupHistoryLogicTests: XCTestCase {
         XCTAssertEqual(CleanupHistoryLogic.status(of: r, exists: { _ in true }, identity: { _ in (number: 42, bytes: 100) }), .restorable)
         XCTAssertEqual(CleanupHistoryLogic.status(of: r, exists: { _ in true }, identity: { _ in (number: 43, bytes: 100) }), .trashEmptied)
         XCTAssertEqual(CleanupHistoryLogic.status(of: r, exists: { _ in true }, identity: { _ in (number: 42, bytes: 7) }), .trashEmptied)
+        XCTAssertEqual(CleanupHistoryLogic.status(of: r, exists: { _ in true }, identity: { _ in (number: nil, bytes: 100) }), .trashEmptied)
+        XCTAssertEqual(CleanupHistoryLogic.status(of: r, exists: { _ in true }, identity: { _ in (number: 42, bytes: nil) }), .trashEmptied)
         // 旧记录没有身份：照旧按路径判断。
         XCTAssertEqual(CleanupHistoryLogic.status(of: record(), exists: { _ in true }, identity: { _ in (number: 43, bytes: 7) }), .restorable)
     }
