@@ -18,6 +18,8 @@ struct OrganizeCandidate: Hashable, Identifiable {
     var modified: Date?
     /// 文件夹里第一层有几项（不含隐藏文件）；文件或没读到时为 nil。「下载第一层只有文件夹」时列出来用。
     var childCount: Int? = nil
+    /// 预览时记录卷与文件编号；确认时不能仅凭同一路径移动文件。
+    var identity: DownloadsPlanLogic.FileIdentity? = nil
 
     var id: String { path }
     var ext: String { (name as NSString).pathExtension.lowercased() }
@@ -65,6 +67,28 @@ enum DownloadsPlanLogic {
     static let partialExtensions: Set<String> = ["crdownload", "download", "part", "partial", "tmp", "opdownload"]
     /// 最近这么多秒内还在改动的文件当作还在写入，先跳过。
     static let settleSeconds: TimeInterval = 5
+
+    struct FileIdentity: Hashable {
+        let volume: UInt64
+        let number: UInt64
+
+        static func read(at path: String) -> FileIdentity? {
+            guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+                  let volume = attrs[.systemNumber] as? NSNumber,
+                  let number = attrs[.systemFileNumber] as? NSNumber else { return nil }
+            return FileIdentity(volume: volume.uint64Value, number: number.uint64Value)
+        }
+    }
+
+    /// 确认时重新核对预览快照；即使文件已停止写入，也不能自动使用旧计划。
+    static func matchesPreview(_ preview: OrganizeCandidate, fresh: OrganizeCandidate, now: Date) -> Bool {
+        guard let identity = preview.identity, identity == fresh.identity else { return false }
+        return preview.path == fresh.path && preview.name == fresh.name
+            && preview.size == fresh.size && preview.modified == fresh.modified
+            && preview.created == fresh.created && preview.added == fresh.added
+            && preview.category == fresh.category && preview.sourceID == fresh.sourceID
+            && !preview.isDirectory && skipReason(fresh, now: now) == nil
+    }
 
     enum SkipReason: String, Hashable {
         /// 还在下载（扩展名是 .download / .crdownload / .part ……）。
