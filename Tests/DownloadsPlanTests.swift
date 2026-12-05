@@ -22,6 +22,29 @@ final class DownloadsPlanTests: XCTestCase {
         return map
     }
 
+    func testAutomaticUndoRequiresBothIdentities() {
+        let file = DownloadsPlanLogic.FileIdentity(volume: 1, number: 10)
+        let parent = DownloadsPlanLogic.FileIdentity(volume: 1, number: 20)
+        XCTAssertTrue(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                   expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: parent,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                    expectedParent: parent, actualParent: file))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: nil, actualFile: file,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: nil,
+                                                    expectedParent: parent, actualParent: parent))
+        XCTAssertFalse(DownloadsPlanLogic.canRestore(expectedFile: file, actualFile: file,
+                                                    expectedParent: parent, actualParent: nil))
+    }
+
+    func testFileIdentityCodableRoundTrip() throws {
+        let identity = DownloadsPlanLogic.FileIdentity(volume: 7, number: 42)
+        XCTAssertEqual(try JSONDecoder().decode(DownloadsPlanLogic.FileIdentity.self,
+                                               from: JSONEncoder().encode(identity)), identity)
+    }
+
     func testConfirmRejectsStalePreview() {
         var original = file("report.pdf", .documents)
         original.identity = .init(volume: 1, number: 42)

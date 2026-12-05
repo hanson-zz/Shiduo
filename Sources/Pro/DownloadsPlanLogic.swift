@@ -68,7 +68,7 @@ enum DownloadsPlanLogic {
     /// 最近这么多秒内还在改动的文件当作还在写入，先跳过。
     static let settleSeconds: TimeInterval = 5
 
-    struct FileIdentity: Hashable {
+    struct FileIdentity: Hashable, Codable {
         let volume: UInt64
         let number: UInt64
 
@@ -78,6 +78,13 @@ enum DownloadsPlanLogic {
                   let number = attrs[.systemFileNumber] as? NSNumber else { return nil }
             return FileIdentity(volume: volume.uint64Value, number: number.uint64Value)
         }
+    }
+
+    /// 撤销时必须认得目标文件和原始父目录。旧日志或读不到身份时不自动移动。
+    static func canRestore(expectedFile: FileIdentity?, actualFile: FileIdentity?,
+                           expectedParent: FileIdentity?, actualParent: FileIdentity?) -> Bool {
+        guard let expectedFile, let expectedParent else { return false }
+        return expectedFile == actualFile && expectedParent == actualParent
     }
 
     /// 确认时重新核对预览快照；即使文件已停止写入，也不能自动使用旧计划。
