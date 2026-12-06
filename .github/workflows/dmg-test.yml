@@ -4,6 +4,8 @@ name: DMG 测试
 # 打好的 DMG 和挂载后 Finder 窗口的截图会作为构件上传，方便检查样子。
 on:
   workflow_dispatch:
+  push:
+    branches: [test/v1.0.1-beta.2]
 
 permissions:
   contents: read
@@ -12,7 +14,7 @@ jobs:
   dmg:
     runs-on: macos-15
     env:
-      TAG: v0.0.0-test
+      TAG: v1.0.1-beta.2
     steps:
       - uses: actions/checkout@v4
 
@@ -25,7 +27,7 @@ jobs:
         run: |
           xcodegen generate
           xcodebuild build -project Shiduo.xcodeproj -scheme Shiduo -configuration Release \
-            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath build ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" \
             > build.log 2>&1 || { grep -E "error:" build.log | head -80; exit 1; }
 
@@ -60,12 +62,11 @@ jobs:
           hdiutil detach "$MNT" -force || true
 
       - name: 上传为构件
-        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dmg-test
+          name: Shiduo-v1.0.1-beta.2
           path: |
             Shiduo-*.dmg
             dmg-window.png
             sign.log
-          if-no-files-found: warn
+          if-no-files-found: error
