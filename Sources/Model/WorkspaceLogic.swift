@@ -920,6 +920,13 @@ enum WorkspaceScanner {
         return nil
     }
 
+    /// 文件夹是哪一个：设备号 + inode（跟符号链接）。读不到返回 nil。
+    static func identity(_ path: String) -> [UInt64]? {
+        var info = stat()
+        guard stat(path, &info) == 0 else { return nil }
+        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
+    }
+
     /// stat 的 st_flags 里的 SF_DATALESS：文件 / 文件夹只是个占位，内容在云端。
     /// iCloud 云盘和所有 File Provider 云盘（Dropbox、OneDrive、Google Drive、坚果云……）都用它。
     static let datalessFlag: UInt32 = 0x4000_0000
@@ -982,6 +989,8 @@ enum WorkspaceScanner {
             guard problem == EPERM || problem == EACCES else { return nil }  // 不在了 / 断开了：没有结果，缓存不动
             return Result(stats: stats, byKind: [:], folders: [], localFileCount: 0, localBytes: 0, permissionDenied: true)
         }
+        // 记下根目录是哪一个（设备 + inode）：扫完再看一眼，中途被拔盘、断开、换成别的就不认这次的结果。
+        guard let rootIdentity = identity(root.path) else { return nil }
         // 子文件夹读不了：记下来（errorHandler 在别的地方调用，用一个盒子装；同一个文件夹只算一次）。
         final class Denied { var paths = Set<String>() }
         let denied = Denied()
@@ -1058,6 +1067,13 @@ enum WorkspaceScanner {
             keepNewest(&recent, entry, limit: recentLimit)
         }
         if isCancelled() { return nil }
+        // 扫描期间根目录不见了（盘被拔、网络盘断开、被删）或被换成了别的：枚举器只会安静地停下，数字是半截的，不能写进缓存。
+        // 权限被收回：和一开始就读不了一样，明确告诉调用方（缓存不动）。
+        if let problem = readProblem(root.path) {
+            guard problem == EPERM || problem == EACCES else { return nil }
+            return Result(stats: WorkspaceSourceStats(), byKind: [:], folders: [], localFileCount: 0, localBytes: 0, permissionDenied: true)
+        }
+        guard let after = identity(root.path), after == rootIdentity else { return nil }
         stats.unreadableFolders = denied.paths.count
         for kind in WorkspaceFileKind.allCases {
             byKind[kind] = Array((byKind[kind] ?? []).sorted { $0.modified > $1.modified }.prefix(perKindLimit))
@@ -1071,11 +1087,11 @@ enum WorkspaceScanner {
 
 // MARK: - 打包 ZIP
 
-/// 一次正在跑的打包：App 退出时要能停掉压缩子进程、删掉临时文件（不在「下载」里留下隐藏的半个 ZIP）。
+/// 一次正在跑的打包：取消 / App 退出时要能停掉压缩子进程、删掉临时文件（不在「下载」里留下隐藏的半个 ZIP）。
 final class WorkspaceZipJob: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
-    private var partial: URL?
+    private var cleanup: (() -> Void)?
     private var stopped = false
 
     private static let registryLock = NSLock()
@@ -1089,10 +1105,11 @@ final class WorkspaceZipJob: @unchecked Sendable {
         return stopped
     }
 
-    func attach(_ process: Process, partial: URL) {
+    /// cleanup：删临时文件（退出 App 时打包线程可能来不及删）。
+    func attach(_ process: Process, cleanup: @escaping () -> Void) {
         lock.lock()
         self.process = process
-        self.partial = partial
+        self.cleanup = cleanup
         lock.unlock()
         Self.registryLock.lock()
         Self.running[ObjectIdentifier(self)] = self
@@ -1102,14 +1119,14 @@ final class WorkspaceZipJob: @unchecked Sendable {
     func detach() {
         lock.lock()
         process = nil
-        partial = nil
+        cleanup = nil
         lock.unlock()
         Self.registryLock.lock()
         Self.running[ObjectIdentifier(self)] = nil
         Self.registryLock.unlock()
     }
 
-    /// 停下：结束压缩子进程（打包线程看到后会删临时文件）。
+    /// 停下：发 SIGTERM（打包线程看到后按时限停子进程、删临时文件）。
     func stop() {
         lock.lock()
         stopped = true
@@ -1118,24 +1135,30 @@ final class WorkspaceZipJob: @unchecked Sendable {
         if let p, p.isRunning { p.terminate() }
     }
 
-    /// App 退出时用：停下子进程，最多等 2 秒让它退出，再直接删掉临时文件（打包线程可能来不及删）。
+    /// App 退出时用：SIGTERM → 最多等 2 秒 → SIGKILL → 最多等 1 秒，再删临时文件。不会无限等。
     func stopAndCleanUp() {
-        stop()
         lock.lock()
+        stopped = true
         let p = process
-        let part = partial
+        let clean = cleanup
         lock.unlock()
-        let deadline = Date().addingTimeInterval(2)
-        while let p, p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
-        if let part { try? FileManager.default.removeItem(at: part) }
+        if let p { WorkspaceProcessStop.stop(p, waitExit: WorkspaceProcessStop.pollingWait(p)) }
+        clean?()
     }
 
-    /// App 退出：停掉所有正在跑的打包。
-    static func stopAllForQuit() {
+    /// App 退出：并行停掉所有正在跑的打包，总共最多等 cap 秒（卡在没响应的网络盘上也不会拖住退出）。
+    /// 返回是不是都在时限内停完了。
+    @discardableResult
+    static func stopAllForQuit(cap: TimeInterval = WorkspaceProcessStop.quitCap) -> Bool {
         registryLock.lock()
         let jobs = Array(running.values)
         registryLock.unlock()
-        for job in jobs { job.stopAndCleanUp() }
+        guard !jobs.isEmpty else { return true }
+        let group = DispatchGroup()
+        for job in jobs {
+            DispatchQueue.global(qos: .userInitiated).async(group: group) { job.stopAndCleanUp() }
+        }
+        return group.wait(timeout: .now() + cap) == .success
     }
 }
 
@@ -1156,6 +1179,8 @@ enum WorkspaceZip {
         var failed = false
         /// 磁盘剩余空间不够了，中途停下（没有留下半个 ZIP）。
         var outOfSpace = false
+        /// 打包期间来源里的文件变了（被改、被删、换成了符号链接、权限变了）：整包作废，没有留下 ZIP。
+        var sourceChanged = false
         /// 失败时压缩程序的错误输出（排查用，不给用户看）。
         var errorOutput: String?
     }
@@ -1322,37 +1347,25 @@ enum WorkspaceZip {
         return (files, onlyFileErrors)
     }
 
-    /// 临时文件：系统给的「替换用临时目录」（和目标同一块盘，最后 move 是原子的；
-    /// App 崩溃时留下的东西在临时目录里，系统会清，不会藏在「下载」里）。拿不到时退回目标文件夹里的隐藏文件。
-    /// 名字不带工作区名字（避免 emoji 名字超过 255 字节）。
-    static func partialURL(for target: URL) -> (file: URL, directory: URL?) {
-        let folder = target.deletingLastPathComponent()
-        let name = "shiduo-zip-\(UUID().uuidString).part"
-        if let dir = try? FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask,
-                                                  appropriateFor: folder, create: true) {
-            return (dir.appendingPathComponent(name), dir)
-        }
-        return (folder.appendingPathComponent("." + name), nil)
+    /// 最小的 ZIP（只有结尾记录）是 22 字节：比这还小说明压缩程序没写出东西。
+    static let minimumZipBytes: Int64 = 22
+
+    /// 来源的真实路径（解开符号链接、/var → /private/var）；读不到返回 nil。
+    static func realPath(_ url: URL) -> String? {
+        guard let resolved = realpath(url.path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
     }
 
-    /// 以前留下的临时文件：1.0 在「下载」里写的「.<名字>.zip.<8 位>.part」、这一版退回时写的「.shiduo-zip-<UUID>.part」、
-    /// 临时目录里的「ShiduoWorkspaceZip-<UUID>」。只认这几种名字，而且超过一天没动过才算（正在打包的不碰）。
-    static func isStaleLeftover(name: String, modified: Date, now: Date = Date()) -> Bool {
-        guard now.timeIntervalSince(modified) > 24 * 3600 else { return false }
-        let patterns = [
-            #"^\..+\.zip\.[0-9A-F]{8}\.part$"#,
-            #"^\.shiduo-zip-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\.part$"#,
-            #"^ShiduoWorkspaceZip-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}(\.txt)?$"#,
-        ]
-        return patterns.contains { name.range(of: $0, options: .regularExpression) != nil }
-    }
-
-    /// 打包。sources：(ZIP 里的顶层文件夹名, 来源文件夹)。target 已经是不重名的位置。
-    /// job：App 退出时用来停下子进程；freeSpace：读目标磁盘剩余空间（测试可以换掉）。
+    /// 打包。sources：(ZIP 里的顶层文件夹名, 来源文件夹)。target：想要的位置（被占了自动换编号，不覆盖）。
+    /// job：取消 / App 退出时用来停下子进程；freeSpace：读目标磁盘剩余空间；temps：临时文件放哪、怎么登记；
+    /// tool：压缩程序（测试可以换成会出错 / 不肯退出的假程序）。
     static func make(sources: [(name: String, root: URL)], target: URL,
                      isCancelled: @escaping () -> Bool = { false },
                      job: WorkspaceZipJob? = nil,
-                     freeSpace: @escaping (URL) -> Int64? = WorkspaceZip.availableCapacity) -> Outcome {
+                     freeSpace: @escaping (URL) -> Int64? = WorkspaceZip.availableCapacity,
+                     temps: WorkspaceZipTemps = .shared,
+                     tool: URL = URL(fileURLWithPath: "/usr/bin/bsdtar")) -> Outcome {
         let fm = FileManager.default
         var outcome = Outcome()
         let stopped = { isCancelled() || job?.isStopped == true }
@@ -1367,8 +1380,15 @@ enum WorkspaceZip {
         let names = WorkspaceLogic.uniqueFolderNames(sources.map(\.name))
         var lines: [String] = []
         var items = 0
+        /// 每个来源：真实路径 + 打包前的快照 + 替身符号链接。
+        var snapshots: [(root: String, link: URL, snapshot: WorkspaceZipSnapshot)] = []
         for (index, source) in sources.enumerated() {
-            let listing = localFiles(root: source.root, isCancelled: stopped)
+            // 按真实路径列文件、做替身：来源路径里有符号链接、或者打包期间被换成别的，都以这里解析出的为准。
+            guard let realRoot = realPath(source.root) else {
+                outcome.unavailableSources.append(names[index])
+                continue
+            }
+            let listing = localFiles(root: URL(fileURLWithPath: realRoot, isDirectory: true), isCancelled: stopped)
             switch listing {
             case .cancelled:
                 outcome.cancelled = true
@@ -1381,16 +1401,17 @@ enum WorkspaceZip {
                 outcome.skippedCloud += skippedCloud
                 outcome.unreadable += unreadable.map { names[index] + "/" + $0 }
                 guard !files.isEmpty else { continue }
-                // 临时目录里放一个指向来源的替身（符号链接），bsdtar 顺着它读，原文件不动、不拷贝。
+                // 临时目录里放一个指向来源真实路径的替身（符号链接），bsdtar 顺着它读，原文件不动、不拷贝。
                 let link = staging.appendingPathComponent(names[index])
                 do {
-                    try fm.createSymbolicLink(at: link, withDestinationURL: source.root)
+                    try fm.createSymbolicLink(atPath: link.path, withDestinationPath: realRoot)
                 } catch {
                     outcome.failed = true
                     return outcome
                 }
                 lines.append(contentsOf: files.map { names[index] + "/" + $0 })
                 items += count
+                snapshots.append((realRoot, link, WorkspaceZipSnapshot.take(root: realRoot, relativePaths: files)))
             }
         }
         if stopped() {
@@ -1398,6 +1419,12 @@ enum WorkspaceZip {
             return outcome
         }
         guard !lines.isEmpty else { return outcome }
+        // 列完到拍快照之间就有文件不见了：也算来源变了。
+        if snapshots.contains(where: { !$0.snapshot.missing.isEmpty }) {
+            outcome.failed = true
+            outcome.sourceChanged = true
+            return outcome
+        }
         // 文件列表用 \0 分隔（名字里什么字符都不会被误解）；放在 staging 里，结束时一起删。
         let listURL = staging.appendingPathComponent(".list")
         let errorURL = staging.appendingPathComponent(".errors")
@@ -1408,18 +1435,23 @@ enum WorkspaceZip {
             outcome.failed = true
             return outcome
         }
-        let (partial, partialDir) = partialURL(for: target)
-        defer {
-            try? fm.removeItem(at: partial)
-            if let partialDir { try? fm.removeItem(at: partialDir) }
+        // 临时 ZIP：拾掇自己的临时目录里、打了扩展属性、记进清单（崩溃后下次启动能认出来删掉）。
+        let folder = target.deletingLastPathComponent()
+        guard let temp = try? temps.create(for: folder) else {
+            outcome.failed = true
+            outcome.errorOutput = "could not create temp file"
+            return outcome
         }
+        let partial = URL(fileURLWithPath: temp.path)
+        var finished = false
+        defer { if !finished { temps.discard(temp) } }
         guard let errorHandle = try? FileHandle(forWritingTo: errorURL) else {
             outcome.failed = true
             return outcome
         }
         defer { try? errorHandle.close() }
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
+        process.executableURL = tool
         process.currentDirectoryURL = staging
         // --format zip + zip:hdrcharset=UTF-8：文件名按 UTF-8 写，并设置 UTF-8 标记（通用位 11）；
         // -n：不递归（列表里都是文件）；--null -T：从列表读名字（不当通配符）；--no-mac-metadata：不写 ._ 文件。
@@ -1440,24 +1472,25 @@ enum WorkspaceZip {
             try process.run()
         } catch {
             outcome.failed = true
+            outcome.errorOutput = "could not launch \(tool.path)"
             return outcome
         }
-        job?.attach(process, partial: partial)
+        job?.attach(process) { temps.discard(temp) }
         defer { job?.detach() }
+        let waitExit: (TimeInterval) -> Bool = { done.wait(timeout: .now() + $0) == .success }
         var lastSpaceCheck = Date.distantPast
         // 等子进程结束（专用线程上等，不占 Swift 并发的协作线程池）；期间看取消和剩余空间。
+        // 要停时按时限停（SIGTERM → 2 秒 → SIGKILL → 1 秒），不会卡在一个不肯退出的子进程上。
         while done.wait(timeout: .now() + 0.2) == .timedOut {
             if stopped() {
-                process.terminate()
-                done.wait()
+                WorkspaceProcessStop.stop(process, waitExit: waitExit)
                 outcome.cancelled = true
                 return outcome
             }
             if Date().timeIntervalSince(lastSpaceCheck) > 2 {
                 lastSpaceCheck = Date()
                 if let free = freeSpace(partial.deletingLastPathComponent()), free < minimumFreeBytes {
-                    process.terminate()
-                    done.wait()
+                    WorkspaceProcessStop.stop(process, waitExit: waitExit)
                     outcome.outOfSpace = true
                     return outcome
                 }
@@ -1467,13 +1500,24 @@ enum WorkspaceZip {
             outcome.cancelled = true
             return outcome
         }
-        guard fm.fileExists(atPath: partial.path) else {
+        // 打包期间来源变了（文件被改 / 删、文件夹被换成符号链接、权限变了、盘被换了）：整包作废。
+        let changed = snapshots.flatMap { $0.snapshot.changedPaths() }
+        let relinked = snapshots.contains { (try? fm.destinationOfSymbolicLink(atPath: $0.link.path)) != $0.root }
+        if !changed.isEmpty || relinked {
             outcome.failed = true
-            outcome.errorOutput = "exit \(process.terminationStatus), no output: " + ((try? String(contentsOf: errorURL, encoding: .utf8)) ?? "")
+            outcome.sourceChanged = true
+            outcome.errorOutput = "source changed: " + changed.prefix(5).joined(separator: ", ")
+            return outcome
+        }
+        let size = WorkspaceFileStamp.read(partial.path)?.size ?? 0
+        if process.terminationReason == .uncaughtSignal || size < minimumZipBytes {
+            outcome.failed = true
+            outcome.errorOutput = "exit \(process.terminationStatus) (\(process.terminationReason == .uncaughtSignal ? "signal" : "exit")), \(size) bytes: "
+                + ((try? String(contentsOf: errorURL, encoding: .utf8)) ?? "")
             return outcome
         }
         if process.terminationStatus != 0 {
-            // 有文件在列出来以后被删 / 改名、读不了：bsdtar 跳过它们、最后返回 1。只要别的错误没有，ZIP 照样留着。
+            // 个别文件读不了（比如访问控制列表拒绝，access() 没看出来）：bsdtar 跳过它们、最后返回 1。只要别的错误没有，ZIP 照样留着。
             let stderr = (try? String(contentsOf: errorURL, encoding: .utf8)) ?? ""
             let parsed = unreadableFiles(stderr: stderr, listed: Set(lines))
             guard parsed.onlyFileErrors, !parsed.files.isEmpty else {
@@ -1484,14 +1528,17 @@ enum WorkspaceZip {
             outcome.unreadable += parsed.files
             items = max(items - parsed.files.count, 0)
         }
-        // 打包期间同名文件被别人建了：换一个编号，绝不覆盖。
-        let final = WorkspaceLogic.uniqueURL(for: target.lastPathComponent, in: target.deletingLastPathComponent())
+        // 改名成最终 ZIP：目标被占了（别的打包、别的程序同时建了同名文件）就换下一个编号，绝不覆盖。
+        let final: URL
         do {
-            try fm.moveItem(at: partial, to: final)
+            final = try WorkspaceZipMove.moveWithoutReplacing(partial, to: target)
         } catch {
             outcome.failed = true
+            outcome.errorOutput = "move failed: \(error)"
             return outcome
         }
+        finished = true
+        temps.finish(temp, final: final)
         outcome.url = final
         outcome.files = items
         return outcome

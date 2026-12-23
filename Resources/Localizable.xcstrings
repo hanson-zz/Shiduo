@@ -45448,6 +45448,22 @@
           }
         }
       }
+    },
+    "打包期间来源里的文件有变化（被修改、删除、移动或权限变了），为了不打出不完整的 ZIP，这次没有生成。稍后再打包一次就好。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files in a source changed while packing (edited, deleted, moved, or permissions changed). To avoid an incomplete ZIP, none was created. Try packing again in a moment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包期间来源里的文件有变化（被修改、删除、移动或权限变了），为了不打出不完整的 ZIP，这次没有生成。稍后再打包一次就好。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

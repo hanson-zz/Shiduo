@@ -72,6 +72,8 @@ final class WorkspaceStore: ObservableObject {
             case nil:
                 break
             }
+            // 上次崩溃 / 被强制退出时留下的打包临时文件：后台清（只删能证明是拾掇自己的，见 WorkspaceZipTemps）。
+            DispatchQueue.global(qos: .utility).async { WorkspaceZipTemps.shared.cleanUpLeftovers() }
         }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
@@ -637,7 +639,8 @@ final class WorkspaceStore: ObservableObject {
         zipping = id
         // 专用线程上跑：等压缩子进程是阻塞的，不能占 Swift 并发的协作线程池。
         DispatchQueue.global(qos: .userInitiated).async {
-            Self.cleanUpZipLeftovers(in: folder)
+            // 以前崩溃 / 强制退出留下的临时 ZIP：只删清单里、能证明是拾掇自己的、主人已经不在的（见 WorkspaceZipTemps）。
+            WorkspaceZipTemps.shared.cleanUpLeftovers()
             let outcome = WorkspaceZip.make(sources: sources, target: target, isCancelled: { flag.isCancelled }, job: job)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -671,28 +674,14 @@ final class WorkspaceStore: ObservableObject {
             // 有文件读不了、有来源没打包：用提示框，别让用户错过。
             let important = !outcome.unreadable.isEmpty || !outcome.unavailableSources.isEmpty
             report(Self.joined([text] + notes), important)
+        } else if outcome.sourceChanged {
+            report(String(localized: "打包期间来源里的文件有变化（被修改、删除、移动或权限变了），为了不打出不完整的 ZIP，这次没有生成。稍后再打包一次就好。"), true)
         } else if outcome.failed {
             report(String(localized: "没能打包这个工作区。"), true)
         } else if !outcome.unavailableSources.isEmpty {
             report(Self.joined(notes), true)
         } else {
             report(String(localized: "没有可以打包的文件（只在云端的文件不会下载）。"), true)
-        }
-    }
-
-    /// 清掉以前留下的打包临时文件（只认拾掇自己起的名字、超过一天的）。只在用户打包时看目标文件夹，
-    /// 不在启动时去读「下载」（免得弹出系统权限框）。
-    nonisolated private static func cleanUpZipLeftovers(in folder: URL) {
-        let fm = FileManager.default
-        for dir in [folder, fm.temporaryDirectory] {
-            guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { continue }
-            for name in names {
-                let url = dir.appendingPathComponent(name)
-                guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isSymbolicLinkKey]),
-                      values.isSymbolicLink != true, let modified = values.contentModificationDate,
-                      WorkspaceZip.isStaleLeftover(name: name, modified: modified) else { continue }
-                try? fm.removeItem(at: url)
-            }
         }
     }
 

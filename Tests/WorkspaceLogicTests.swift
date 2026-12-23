@@ -655,18 +655,6 @@ final class WorkspaceLogicTests: XCTestCase {
         XCTAssertFalse(fatal.onlyFileErrors, "写不进去不是「个别文件读不了」")
     }
 
-    func testStaleLeftoverNames() {
-        let old = Date().addingTimeInterval(-2 * 24 * 3600)
-        let fresh = Date()
-        XCTAssertTrue(WorkspaceZip.isStaleLeftover(name: ".默认工作区.zip.1A2B3C4D.part", modified: old), "1.0 留下的")
-        XCTAssertTrue(WorkspaceZip.isStaleLeftover(name: ".shiduo-zip-\(UUID().uuidString).part", modified: old))
-        XCTAssertTrue(WorkspaceZip.isStaleLeftover(name: "ShiduoWorkspaceZip-\(UUID().uuidString)", modified: old))
-        XCTAssertFalse(WorkspaceZip.isStaleLeftover(name: ".默认工作区.zip.1A2B3C4D.part", modified: fresh), "可能正在打包：不碰")
-        XCTAssertFalse(WorkspaceZip.isStaleLeftover(name: "默认工作区.zip", modified: old), "用户的 ZIP 不碰")
-        XCTAssertFalse(WorkspaceZip.isStaleLeftover(name: "电影.mkv.part", modified: old), "别的程序的下载临时文件不碰")
-        XCTAssertFalse(WorkspaceZip.isStaleLeftover(name: ".x.zip.abcdefgh.part", modified: old))
-    }
-
     func testZipJobStopIsSafeWithoutProcess() {
         let job = WorkspaceZipJob()
         XCTAssertFalse(job.isStopped)
