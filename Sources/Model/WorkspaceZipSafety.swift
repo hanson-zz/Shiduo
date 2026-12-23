@@ -18,7 +18,7 @@ enum WorkspaceProcessStop {
     /// 停下一个子进程：SIGTERM，等 termWait；还没退出就 SIGKILL，再等 killWait。返回子进程是不是已经退出。
     /// waitExit(秒)：最多等这么久，等到退出返回 true。不会无限等（卡在没响应的 NAS 上的进程也一样）。
     @discardableResult
-    static func stop(_ process: Process, termWait: TimeInterval = termWait, killWait: TimeInterval = killWait,
+    static func stop(_ process: Process, termWait: TimeInterval = WorkspaceProcessStop.termWait, killWait: TimeInterval = WorkspaceProcessStop.killWait,
                      waitExit: (TimeInterval) -> Bool) -> Bool {
         guard process.isRunning else { return true }
         let pid = process.processIdentifier
@@ -260,57 +260,71 @@ final class WorkspaceZipTemps: @unchecked Sendable {
     /// 给要放在 targetFolder 里的 ZIP 建一个临时文件：先记进清单，再建文件（O_EXCL，不跟符号链接），再打扩展属性。
     /// 崩在哪一步，下次启动都能认出来（清单里有、标记在、扩展属性对得上才删）。
     func create(for targetFolder: URL) throws -> WorkspaceZipTempEntry {
-        let directory = try temporaryDirectory(for: targetFolder)
+        let directory = chooseDirectory(for: targetFolder)
         let id = UUID()
         let file = directory.appendingPathComponent("\(id.uuidString).zip.part")
         let entry = WorkspaceZipTempEntry(id: id, path: file.path, directory: directory.path, pid: pid, session: session, created: Date())
+        // 先登记（清单里有这个目录的项时，别的打包不会把这个隐藏目录删掉），再建目录 / 标记 / 文件。
         guard updateLedger({ $0.append(entry) }) else { throw TempError.ledger }
+        func undo() {
+            updateLedger { $0.removeAll { $0.id == id } }
+            removeHiddenDirectoryIfEmpty(directory.path)
+        }
+        do {
+            try prepare(directory)
+        } catch {
+            undo()
+            throw error
+        }
         let fd = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
         guard fd >= 0 else {
-            _ = updateLedger { $0.removeAll { $0.id == id } }
+            undo()
             throw TempError.create
         }
         close(fd)
         guard Self.setAttribute(id, path: file.path) else {
             unlink(file.path)
-            _ = updateLedger { $0.removeAll { $0.id == id } }
+            undo()
             throw TempError.attribute
         }
         return entry
     }
 
-    /// 和目标同一块盘：用缓存目录（最后改名是原子的）；不同盘：目标文件夹里的隐藏目录。两种目录里都有标记文件。
-    func temporaryDirectory(for targetFolder: URL) throws -> URL {
-        let fm = FileManager.default
-        try? fm.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
-        if isRealDirectory(cacheDirectory.path), sameVolume(cacheDirectory, targetFolder) {
-            try ensureMarker(in: cacheDirectory)
-            return cacheDirectory
+    /// 和目标同一块盘：用缓存目录（最后改名是原子的）；不同盘：目标文件夹里的隐藏目录。
+    func chooseDirectory(for targetFolder: URL) -> URL {
+        try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        if isRealDirectory(cacheDirectory.path), sameVolume(cacheDirectory, targetFolder) { return cacheDirectory }
+        return targetFolder.appendingPathComponent(Self.hiddenDirectoryName, isDirectory: true)
+    }
+
+    /// 建好目录和标记文件。已经存在的同名东西必须是真正的文件夹（不是符号链接）。
+    private func prepare(_ directory: URL) throws {
+        if WorkspaceFileStamp.read(directory.path) == nil {
+            guard mkdir(directory.path, 0o700) == 0 || errno == EEXIST else { throw TempError.directory }
         }
-        let hidden = targetFolder.appendingPathComponent(Self.hiddenDirectoryName, isDirectory: true)
-        if WorkspaceFileStamp.read(hidden.path) == nil {
-            guard mkdir(hidden.path, 0o700) == 0 || errno == EEXIST else { throw TempError.directory }
-        }
-        // 已经存在的同名东西必须是真正的文件夹（不是符号链接）。
-        guard isRealDirectory(hidden.path) else { throw TempError.directory }
-        try ensureMarker(in: hidden)
-        return hidden
+        guard isRealDirectory(directory.path) else { throw TempError.directory }
+        try ensureMarker(in: directory)
     }
 
     private func isRealDirectory(_ path: String) -> Bool {
         WorkspaceFileStamp.read(path)?.fileType == WorkspaceFileStamp.directoryType
     }
 
+    /// 标记文件：先写到一个随机名字，再 link 成标记名（原子：同时打两个包时不会一个写一半、另一个读到半截而失败）。
     private func ensureMarker(in directory: URL) throws {
-        let marker = directory.appendingPathComponent(Self.markerName)
         if Self.hasMarker(directory.path) { return }
-        if WorkspaceFileStamp.read(marker.path) != nil { throw TempError.directory }  // 有同名的别的东西：不碰
-        let fd = open(marker.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        let marker = directory.appendingPathComponent(Self.markerName)
+        let scratch = directory.appendingPathComponent(Self.markerName + "." + UUID().uuidString)
+        let fd = open(scratch.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { throw TempError.directory }
         let bytes = Array(Self.markerContent.utf8)
         let written = bytes.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
         close(fd)
+        defer { unlink(scratch.path) }
         guard written == bytes.count else { throw TempError.directory }
+        if link(scratch.path, marker.path) == 0 { return }
+        // 别的打包刚好先建好了：内容对就行；有同名的别的东西就不碰、不用这个目录。
+        guard errno == EEXIST, Self.hasMarker(directory.path) else { throw TempError.directory }
     }
 
     static func hasMarker(_ directory: String) -> Bool {
@@ -343,7 +357,7 @@ final class WorkspaceZipTemps: @unchecked Sendable {
     /// 临时文件已经改名成最终 ZIP：去掉 ZIP 上的扩展属性，从清单里去掉。
     func finish(_ entry: WorkspaceZipTempEntry, final: URL) {
         Self.removeAttribute(final.path)
-        _ = updateLedger { $0.removeAll { $0.id == entry.id } }
+        updateLedger { $0.removeAll { $0.id == entry.id } }
         removeHiddenDirectoryIfEmpty(entry.directory)
     }
 
@@ -355,7 +369,7 @@ final class WorkspaceZipTemps: @unchecked Sendable {
             }
         }
         if WorkspaceFileStamp.read(entry.path) == nil || Self.attribute(entry.path) != entry.id.uuidString {
-            _ = updateLedger { $0.removeAll { $0.id == entry.id } }
+            updateLedger { $0.removeAll { $0.id == entry.id } }
         }
         removeHiddenDirectoryIfEmpty(entry.directory)
     }
@@ -424,13 +438,17 @@ final class WorkspaceZipTemps: @unchecked Sendable {
     }
 
     /// 隐藏目录（.shiduo-zip-temp）里只剩标记文件：连标记一起删掉。缓存目录留着。
+    /// 在清单的锁里做：清单里还有这个目录的项（别的打包正要用它）就不删。
     private func removeHiddenDirectoryIfEmpty(_ directory: String) {
         let url = URL(fileURLWithPath: directory, isDirectory: true)
-        guard url.lastPathComponent == Self.hiddenDirectoryName, Self.hasMarker(directory),
-              let names = try? FileManager.default.contentsOfDirectory(atPath: directory),
-              names == [Self.markerName] else { return }
-        unlink(directory + "/" + Self.markerName)
-        rmdir(directory)
+        guard url.lastPathComponent == Self.hiddenDirectoryName else { return }
+        updateLedger { entries in
+            guard !entries.contains(where: { $0.directory == directory }), Self.hasMarker(directory),
+                  let names = try? FileManager.default.contentsOfDirectory(atPath: directory),
+                  names == [Self.markerName] else { return }
+            unlink(directory + "/" + Self.markerName)
+            rmdir(directory)
+        }
     }
 
     // MARK: 清单
@@ -438,7 +456,7 @@ final class WorkspaceZipTemps: @unchecked Sendable {
     /// 读出全部清单项（测试用）。
     func entries() -> [WorkspaceZipTempEntry] {
         var out: [WorkspaceZipTempEntry] = []
-        _ = updateLedger { out = $0 }
+        updateLedger { out = $0 }
         return out
     }
 
