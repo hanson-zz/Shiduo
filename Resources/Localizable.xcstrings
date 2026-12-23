@@ -45432,6 +45432,22 @@
           }
         }
       }
+    },
+    "没能备份读不出来的工作区配置，为了不丢数据，这次的修改不会保存。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t back up the unreadable workspace setup. To avoid losing data, changes made now won’t be saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能备份读不出来的工作区配置，为了不丢数据，这次的修改不会保存。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

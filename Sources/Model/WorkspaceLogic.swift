@@ -411,15 +411,16 @@ struct WorkspacesLoad {
 }
 
 enum WorkspaceCodec {
-    /// 备份键的前缀：workspaces.backup.<时间>。
+    /// 备份键的前缀：workspaces.backup.<时间（到毫秒，UTC）>-<UUID>。
     static let backupPrefix = "workspaces.backup."
 
-    static func backupKey(_ date: Date) -> String {
+    /// 备份键：时间精确到毫秒，再加一个 UUID，同一秒（甚至同一毫秒）里的两份备份也不会撞键互相覆盖。
+    static func backupKey(_ date: Date, id: UUID = UUID()) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyyMMdd-HHmmss"
-        return backupPrefix + formatter.string(from: date)
+        formatter.dateFormat = "yyyyMMdd-HHmmss.SSS"
+        return backupPrefix + formatter.string(from: date) + "-" + id.uuidString
     }
 
     /// 启动时读配置：什么情况都不会拿默认值覆盖用户原来的数据。

@@ -43,8 +43,8 @@ final class WorkspaceStore: ObservableObject {
     /// 配置来自更新版本的拾掇：这次运行只读（不写回去），页面上提示一句。
     @Published private(set) var readOnlyNotice: String?
 
-    private var file = WorkspacesFile()
-    private var readOnly = false
+    /// 配置的读写（演示模式没有：不读也不写 UserDefaults）。
+    private var persistence: WorkspacePersistence?
     private var scanFlags: [UUID: WorkspaceCancelFlag] = [:]
     private var zipFlag: WorkspaceCancelFlag?
     private var zipJob: WorkspaceZipJob?
@@ -59,25 +59,19 @@ final class WorkspaceStore: ObservableObject {
 
     private init() {
         if !Demo.isOn {
-            let defaults = UserDefaults.standard
-            let stored = defaults.object(forKey: Self.defaultsKey)
-            if let stored, !(stored is Data) {
-                // 键里存的不是数据（被别的东西写坏了）：原样备份，这次不保存默认值。
-                Self.backup(stored)
-                file = WorkspaceCodec.decode(nil)
-            } else {
-                let loaded = WorkspaceCodec.load(stored as? Data)
-                if loaded.needsBackup, let raw = stored as? Data { Self.backup(raw) }
-                file = loaded.file
-                readOnly = loaded.readOnly
-                if loaded.readOnly {
-                    readOnlyNotice = String(localized: "工作区配置来自更新版本的拾掇，这次的修改不会保存（原来的配置已备份）。")
-                }
-                // 只有第一次用（刚建了默认工作区）才马上存。读出来的旧数据不再无条件写回去：
-                // 读不出来的不会被默认值覆盖；切换语言时两个实例也不会互相覆盖。
-                if loaded.needsSave { save() }
+            // 读配置、该备份的先备份、第一次用时把默认工作区存进去，都在 WorkspacePersistence 里按顺序做（有单元测试）。
+            // 以前这里先 save() 再给 workspaces 赋值，第一次启动会把空数组和 seededDefault = true 一起存进去。
+            let persistence = WorkspacePersistence(storage: UserDefaults.standard)
+            self.persistence = persistence
+            workspaces = persistence.file.workspaces
+            switch persistence.readOnlyReason {
+            case .newerVersion:
+                readOnlyNotice = String(localized: "工作区配置来自更新版本的拾掇，这次的修改不会保存（原来的配置已备份）。")
+            case .backupFailed:
+                readOnlyNotice = String(localized: "没能备份读不出来的工作区配置，为了不丢数据，这次的修改不会保存。")
+            case nil:
+                break
             }
-            workspaces = file.workspaces
         }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
@@ -236,21 +230,9 @@ final class WorkspaceStore: ObservableObject {
         save()
     }
 
-    /// 读不懂的原始配置原样存到 workspaces.backup.<时间>（同样的内容只备份一份）。
-    private static func backup(_ value: Any) {
-        let defaults = UserDefaults.standard
-        let existing = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix(WorkspaceCodec.backupPrefix) }
-        if let data = value as? Data, existing.values.contains(where: { ($0 as? Data) == data }) { return }
-        defaults.set(value, forKey: WorkspaceCodec.backupKey(Date()))
-    }
-
     private func save() {
-        guard !Demo.isOn, !readOnly else { return }
-        file.workspaces = workspaces
-        file.seededDefault = true
-        if let data = WorkspaceCodec.encode(file) {
-            UserDefaults.standard.set(data, forKey: Self.defaultsKey)
-        }
+        guard !Demo.isOn else { return }
+        persistence?.save(workspaces)
     }
 
     // MARK: - 来源

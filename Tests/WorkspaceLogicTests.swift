@@ -193,8 +193,11 @@ final class WorkspaceLogicTests: XCTestCase {
     }
 
     func testBackupKeyFormat() {
-        let key = WorkspaceCodec.backupKey(Date(timeIntervalSince1970: 0))
-        XCTAssertEqual(key, "workspaces.backup.19700101-000000")
+        let id = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+        let key = WorkspaceCodec.backupKey(Date(timeIntervalSince1970: 0.123), id: id)
+        XCTAssertEqual(key, "workspaces.backup.19700101-000000.123-11111111-2222-3333-4444-555555555555")
+        XCTAssertNotEqual(WorkspaceCodec.backupKey(Date(timeIntervalSince1970: 0)), WorkspaceCodec.backupKey(Date(timeIntervalSince1970: 0)),
+                          "同一时刻的两份备份键也不一样")
     }
 
     func testSanitizeRelativePathOnDecode() throws {
