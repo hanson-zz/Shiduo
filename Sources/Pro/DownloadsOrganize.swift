@@ -56,11 +56,13 @@ enum DownloadsOrganizeEngine {
                 stats.cloudOnly += 1
                 continue
             }
-            guard let item = FileItem(url: file) else {
+            guard let identity = DownloadsPlanLogic.FileIdentity.read(at: file.path),
+                  let item = FileItem(url: file) else {
                 stats.unreadable += 1
                 continue
             }
             var candidate = OrganizeCandidate(item: item)
+            candidate.identity = identity
             if item.isDirectory {
                 candidate.childCount = (try? fm.contentsOfDirectory(at: file, includingPropertiesForKeys: nil,
                                                                     options: [.skipsHiddenFiles]))?.count
@@ -77,9 +79,17 @@ enum DownloadsOrganizeEngine {
         for item in items {
             let c = item.candidate
             let url = URL(fileURLWithPath: c.path)
-            // 预览以后又开始下载 / 被改动 / 被移走的，跳过。
-            guard fm.fileExists(atPath: c.path), let fresh = FileItem(url: url),
-                  DownloadsPlanLogic.isInProgress(OrganizeCandidate(item: fresh), now: Date()) == nil else {
+            // 确认时再次检查本地状态、文件编号和预览元数据，避免移动替换后的同名文件。
+            guard fm.fileExists(atPath: c.path), url.pathExtension.lowercased() != "icloud",
+                  FileActions.isLocal(url),
+                  let identity = DownloadsPlanLogic.FileIdentity.read(at: c.path),
+                  let fresh = FileItem(url: url) else {
+                outcome.gone.append(c.name)
+                continue
+            }
+            var freshCandidate = OrganizeCandidate(item: fresh)
+            freshCandidate.identity = identity
+            guard DownloadsPlanLogic.matchesPreview(c, fresh: freshCandidate, now: Date()) else {
                 outcome.gone.append(c.name)
                 continue
             }
@@ -96,7 +106,7 @@ enum DownloadsOrganizeEngine {
                 var isDir: ObjCBool = false
                 if !fm.fileExists(atPath: folder, isDirectory: &isDir) {
                     // 只新建按类型分组的子文件夹；规则的目标文件夹不在了就跳过（不在旧位置冒出一个同名文件夹）。
-                    guard item.createsFolder, (try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)) != nil else {
+                    guard item.createsFolder, (try? fm.createDirectory(atPath: folder, withIntermediateDirectories: false)) != nil else {
                         outcome.failed.append(c.name)
                         continue
                     }
