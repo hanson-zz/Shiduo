@@ -330,6 +330,33 @@ final class AIOrganizeStore: ObservableObject {
         reloadRecords()
     }
 
+    /// 改主题（可以一次改好几个；拖到左栏主题上也走这里）：只改索引，不动文件。
+    func changeTopic(_ list: [AIIndexRecord], to topic: AITopic) {
+        guard AIOrganizeAccess.require(), !list.isEmpty else { return }
+        index?.setStatus(.confirmed, fingerprints: list.map(\.fingerprint), topicID: topic.id)
+        reloadRecords()
+    }
+
+    /// 以后不再建议这几个文件。
+    func neverSuggest(_ list: [AIIndexRecord]) {
+        guard AIOrganizeAccess.require(), !list.isEmpty else { return }
+        for record in list { index?.addSuppress(.file, value: record.identity) }
+        index?.setStatus(.never, fingerprints: list.map(\.fingerprint))
+        reloadRecords()
+    }
+
+    /// 文件移到了废纸篓：索引里去掉这几条（⌘Z 放回时用 restoreIntoIndex 加回来）。
+    func removeFromIndex(_ fingerprints: [String]) {
+        for fp in fingerprints { index?.delete(fingerprint: fp) }
+        reloadRecords()
+    }
+
+    /// ⌘Z 把文件从废纸篓放回来：原来的记录（主题、状态、依据）按新路径加回索引。
+    func restoreIntoIndex(_ list: [AIIndexRecord]) {
+        for record in list { index?.upsert(record) }
+        reloadRecords()
+    }
+
     func ignore(_ list: [AIIndexRecord]) {
         guard AIOrganizeAccess.require() else { return }
         index?.setStatus(.ignored, fingerprints: list.map(\.fingerprint))
