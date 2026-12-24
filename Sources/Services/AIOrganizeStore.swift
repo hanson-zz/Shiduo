@@ -229,7 +229,8 @@ final class AIOrganizeStore: ObservableObject {
 
     /// 开始扫描。同一时间只跑一个：上一个（被取消的）还没停下时，新的等它停了再开始。
     func startScan() {
-        guard scanTask == nil, let index else { return }
+        // 演示模式不读用户的文件（只显示空页面）。
+        guard scanTask == nil, !Demo.isOn, let index else { return }
         guard AIOrganizeGate.canScan(isPro: LicenseManager.shared.isPro || Demo.isOn, enabled: settings.enabled) else { return }
         let flag = AICancelFlag()
         cancelFlag = flag
