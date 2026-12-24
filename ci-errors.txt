@@ -1,0 +1,30 @@
+run: 51494404216 commit: a9b690a8b39666e823ad8fbafeff6f1eb3e13869
+== build ==
+365:/Users/runner/work/Shiduo/Shiduo/Sources/Model/AIOrganizeClassifier.swift:82:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+368:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:746:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+371:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:764:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+374:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:1126:52: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+427:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/FolderWall.swift:522:70: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+430:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/FolderWall.swift:538:70: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+448:/Users/runner/work/Shiduo/Shiduo/Sources/Views/FontPreviewViews.swift:252:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+535:/Users/runner/work/Shiduo/Shiduo/Sources/Views/MarqueeSelection.swift:509:66: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+538:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/MediaTools.swift:178:44: warning: 'exportPresets(compatibleWith:)' was deprecated in macOS 13.0
+541:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/MediaTools.swift:251:50: warning: 'exportPresets(compatibleWith:)' was deprecated in macOS 13.0
+550:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/NotchShelf.swift:868:59: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+577:/Users/runner/work/Shiduo/Shiduo/Sources/Views/ShelfPageView.swift:302:76: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+580:/Users/runner/work/Shiduo/Shiduo/Sources/Views/TopBar.swift:146:67: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+635:/Users/runner/work/Shiduo/Shiduo/Sources/Model/AIOrganizeClassifier.swift:82:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+638:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:746:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+641:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:764:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+644:/Users/runner/work/Shiduo/Shiduo/Sources/Views/BrowserView.swift:1126:52: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+697:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/FolderWall.swift:522:70: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+700:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/FolderWall.swift:538:70: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+718:/Users/runner/work/Shiduo/Shiduo/Sources/Views/FontPreviewViews.swift:252:62: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+805:/Users/runner/work/Shiduo/Shiduo/Sources/Views/MarqueeSelection.swift:509:66: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+808:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/MediaTools.swift:178:44: warning: 'exportPresets(compatibleWith:)' was deprecated in macOS 13.0
+811:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/MediaTools.swift:251:50: warning: 'exportPresets(compatibleWith:)' was deprecated in macOS 13.0
+820:/Users/runner/work/Shiduo/Shiduo/Sources/Pro/NotchShelf.swift:868:59: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+847:/Users/runner/work/Shiduo/Shiduo/Sources/Views/ShelfPageView.swift:302:76: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+850:/Users/runner/work/Shiduo/Shiduo/Sources/Views/TopBar.swift:146:67: warning: 'function' was deprecated in macOS 12.0: Function modifier is reserved for system applications
+895:** BUILD FAILED **
+== test ==
