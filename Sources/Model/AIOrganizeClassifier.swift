@@ -79,9 +79,12 @@ enum AIClassifierL0 {
     static let summaryLength = 120
 
     static func classify(_ facts: AIFileFacts, topics: [AITopic]) -> AIClassification {
-        let scores = topics.map { score(facts, topic: $0) }
-            .filter { $0.excludedBy == nil && $0.score > 0 }
-            .sorted { $0.score > $1.score }
+        var scores: [AITopicScore] = []
+        for topic in topics {
+            let s: AITopicScore = score(facts, topic: topic)
+            if s.excludedBy == nil && s.score > 0 { scores.append(s) }
+        }
+        scores.sort { (a: AITopicScore, b: AITopicScore) -> Bool in a.score > b.score }
         let summary = AIRedactor.redact(String(facts.text.prefix(summaryLength)))
         var extras: [String] = []
         if let source = facts.sourceName { extras.append(String(localized: "来自\(source)")) }
@@ -190,6 +193,11 @@ enum AIClassifierL0 {
         return false
     }
 
+    private static func isLowerLetter(_ ch: Character) -> Bool {
+        guard let scalar = ch.unicodeScalars.first, ch.unicodeScalars.count == 1 else { return false }
+        return scalar.value >= 97 && scalar.value <= 122
+    }
+
     private static func isWordChar(_ ch: Character) -> Bool {
         ch.isASCII && (ch.isLetter || ch.isNumber)
     }
@@ -203,10 +211,13 @@ enum AIClassifierL0 {
             return Pinyin.matches(fileName, query: keyword)
         }
         guard Pinyin.containsHan(keyword) else { return false }
-        let spelled = Pinyin.syllables(keyword).joined()
-        guard spelled.count >= 4, spelled.allSatisfy({ $0 >= "a" && $0 <= "z" }) else { return false }
-        let letters = String(fileName.lowercased().map { ($0 >= "a" && $0 <= "z") ? $0 : " " })
-        return letters.split(separator: " ").contains { $0.contains(spelled) }
+        let spelled: String = Pinyin.syllables(keyword).joined()
+        guard spelled.count >= 4, spelled.allSatisfy(isLowerLetter) else { return false }
+        var letters = ""
+        for ch in fileName.lowercased() {
+            letters.append(isLowerLetter(ch) ? ch : Character(" "))
+        }
+        return letters.split(separator: " ").contains { (run: Substring) -> Bool in run.contains(spelled) }
     }
 
     /// 命中项 → 依据（一项一句）。

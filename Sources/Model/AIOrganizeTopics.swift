@@ -194,6 +194,9 @@ enum AITopicLogic {
         "lock", "creditcard", "building.2", "leaf",
     ]
 
+    private static let quoteMarks: Set<Character> = ["\"", "“", "”"]
+    private static let listSeparators: Set<Character> = [",", "，", "、", ";", "；", "\n", "\r", "\r\n", "\t", " "]
+
     /// 把「发票, 报销、收据 invoice」这种一行字拆成词：逗号（中英文）、顿号、分号、换行都算分隔；
     /// 空格也算分隔，但「Screen Shot」这种中间有空格的英文词组可以用引号包起来。
     static func parseList(_ text: String) -> [String] {
@@ -201,12 +204,12 @@ enum AITopicLogic {
         var current = ""
         var quoted = false
         for ch in text {
-            if ch == "\"" || ch == "“" || ch == "”" {
+            if quoteMarks.contains(ch) {
                 if quoted { words.append(current); current = "" }
                 quoted.toggle()
                 continue
             }
-            if !quoted && (ch == "," || ch == "，" || ch == "、" || ch == ";" || ch == "；" || ch == "\n" || ch == "\t" || ch == " ") {
+            if !quoted && listSeparators.contains(ch) {
                 words.append(current)
                 current = ""
                 continue

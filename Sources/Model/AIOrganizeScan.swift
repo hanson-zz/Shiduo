@@ -377,14 +377,18 @@ enum AIFolderScanner {
                 result.skipped[skip, default: 0] += 1
                 continue
             }
-            let nanos = Int64(st.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(st.st_mtimespec.tv_nsec)
-            let cloud = isDataless(flags: st.st_flags)
-                || (values?.isUbiquitousItem == true && values?.ubiquitousItemDownloadingStatus.map { $0 != .current } == true)
+            let seconds: Int64 = Int64(st.st_mtimespec.tv_sec)
+            let nanoPart: Int64 = Int64(st.st_mtimespec.tv_nsec)
+            let nanos: Int64 = seconds * 1_000_000_000 + nanoPart
+            var cloud: Bool = isDataless(flags: st.st_flags)
+            if !cloud, let v = values, v.isUbiquitousItem == true, let status = v.ubiquitousItemDownloadingStatus {
+                cloud = status != .current
+            }
             let inode = UInt64(st.st_ino)
             result.candidates.append(AIScanCandidate(
                 path: path, name: name, ext: (name as NSString).pathExtension.lowercased(), folder: folder,
                 size: Int64(st.st_size),
-                modified: Date(timeIntervalSince1970: TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1e9),
+                modified: Date(timeIntervalSince1970: TimeInterval(seconds) + TimeInterval(nanoPart) / 1e9),
                 fingerprint: AIFingerprint.make(volume: volume, inode: inode, size: Int64(st.st_size), modifiedNanos: nanos),
                 identity: AIFingerprint.identity(volume: volume, inode: inode),
                 isCloudPlaceholder: cloud))
