@@ -38,6 +38,8 @@ enum SidebarItem: Hashable {
     case folderBackup
     /// Pro：项目工作区（几个来源文件夹放在一起看，只记位置）。
     case workspace(UUID)
+    /// Pro：AI 智能整理（按主题出整理建议，第 A 批只建议、不移动）。
+    case aiOrganize
 }
 
 enum DuplicatesTab: String, Hashable {
@@ -1132,7 +1134,7 @@ final class LibraryStore: ObservableObject {
         case .home:
             await refreshDashboard()
             return
-        case .duplicates, .similarPhotos, .cleanup, .storageMap, .autoOrganize, .shelf, .folderWall, .cleanupHistory, .fonts, .folderBackup, .workspace:
+        case .duplicates, .similarPhotos, .cleanup, .storageMap, .autoOrganize, .shelf, .folderWall, .cleanupHistory, .fonts, .folderBackup, .workspace, .aiOrganize:
             items = []
             return
         case .category(let c) where c.usesLibraryScope:
@@ -2420,6 +2422,7 @@ extension LibraryStore {
         case .cleanupHistory: return "cleanupHistory"
         case .fonts: return "fonts"
         case .folderBackup: return "folderBackup"
+        case .aiOrganize: return "aiOrganize"
         case .category(let c): return "category:" + c.rawValue
         case .tag(let name): return "tag:" + name
         case .chat(let app): return "chat:" + app.rawValue
@@ -2435,6 +2438,7 @@ extension LibraryStore {
             "screenshots": .screenshots, "downloads": .downloads, "duplicates": .duplicates,
             "similarPhotos": .similarPhotos, "cleanup": .cleanup, "storageMap": .storageMap,
             "autoOrganize": .autoOrganize, "cleanupHistory": .cleanupHistory, "fonts": .fonts, "folderBackup": .folderBackup,
+            "aiOrganize": .aiOrganize,
         ]
         if let item = simple[key] { return item }
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
@@ -2471,6 +2475,7 @@ extension LibraryStore {
         case .cleanupHistory: return String(localized: "清理记录")
         case .fonts: return String(localized: "字体")
         case .folderBackup: return String(localized: "备份到硬盘")
+        case .aiOrganize: return String(localized: "AI 整理")
         case .tag(let name): return String(localized: "标签：\(name)")
         case .chat(let app): return String(localized: "\(app.name)文件")
         case .savedSearch(let id): return SavedSearchStore.shared.search(id)?.name ?? String(localized: "保存的搜索")
@@ -2498,6 +2503,7 @@ extension LibraryStore {
         case .autoOrganize: return "wand.and.stars"
         case .fonts: return "f.cursive"
         case .folderBackup: return "externaldrive.badge.timemachine"
+        case .aiOrganize: return "sparkles.rectangle.stack"
         case .tag: return "tag"
         case .chat: return "bubble.left.and.bubble.right"
         case .savedSearch: return "folder.badge.gearshape"

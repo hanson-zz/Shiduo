@@ -210,6 +210,8 @@ enum PaletteCatalog {
         add("fonts", String(localized: "字体"), .go, symbol: "f.cursive", keywords: ["Fonts", String(localized: "字体库")]) { store.selection = .fonts }
         add("folderBackup", String(localized: "备份到硬盘"), .go, symbol: "externaldrive.badge.timemachine",
             keywords: ["Backup", String(localized: "移动硬盘")], pro: true) { store.selection = .folderBackup }
+        add("aiOrganize", String(localized: "AI 整理"), .go, symbol: "sparkles.rectangle.stack",
+            keywords: ["AI", String(localized: "智能整理"), String(localized: "主题")], pro: true) { store.selection = .aiOrganize }
         add("homeFolder", String(localized: "个人文件夹"), .go, symbol: "house.circle", shortcut: .homeFolder) { store.goToHomeFolder() }
         add("desktop", String(localized: "桌面"), .go, symbol: "menubar.dock.rectangle", shortcut: .desktop, keywords: ["Desktop"]) {
             store.goToFolder(.desktop)

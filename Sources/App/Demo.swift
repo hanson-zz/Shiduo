@@ -528,6 +528,7 @@ extension LibraryStore {
         case "storagemap": selection = .storageMap
         case "folderwall": applyDemoFolderWall()
         case "fonts": selection = .fonts
+        case "ai-organize": selection = .aiOrganize
         case "workspace", "workspace-bottom": applyDemoWorkspace(empty: false)
         case "workspace-empty": applyDemoWorkspace(empty: true)
         case "shelf":

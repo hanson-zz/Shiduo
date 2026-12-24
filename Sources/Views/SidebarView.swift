@@ -181,6 +181,10 @@ struct SidebarView: View {
                 }
                 .tag(SidebarItem.folderBackup)
                     .help("把 Mac 上的文件夹单向备份到移动硬盘；数字是插着的硬盘上待备份的文件个数")
+                // AI 智能整理（Pro）：数字是等确认的建议个数。只建议、不移动。
+                AIOrganizeSidebarRow()
+                    .tag(SidebarItem.aiOrganize)
+                    .help("按主题给下载、桌面里的散文件出整理建议；只建议、不移动")
             }
 
             // 工作区（Pro）：在「整理」和「收藏」之间，列出工作区 + 末行「新建工作区」。
