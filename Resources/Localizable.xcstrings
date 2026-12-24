@@ -47192,6 +47192,918 @@
           }
         }
       }
+    },
+    "置信度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidence"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置信度"
+          }
+        }
+      }
+    },
+    "确认": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认"
+          }
+        }
+      }
+    },
+    "演示模式不会移动文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo mode doesn't move files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演示模式不会移动文件"
+          }
+        }
+      }
+    },
+    "已移到废纸篓：%lld 个 · ⌘Z 可以放回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %lld to Trash · ⌘Z to put back"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移到废纸篓：%lld 个 · ⌘Z 可以放回"
+          }
+        }
+      }
+    },
+    "%lld 个文件在建议之后改过，没有移到废纸篓（请重新扫描后再看）：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files changed after they were suggested and were not moved to Trash (rescan and check again): %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件在建议之后改过，没有移到废纸篓（请重新扫描后再看）：%2$@"
+          }
+        }
+      }
+    },
+    "%lld 个文件已经不在原处，跳过：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files are no longer where they were and were skipped: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件已经不在原处，跳过：%2$@"
+          }
+        }
+      }
+    },
+    "%lld 个文件只在云端，没有动：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files are only in the cloud and were left alone: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件只在云端，没有动：%2$@"
+          }
+        }
+      }
+    },
+    "%lld 个文件无法移到废纸篓（可能没有权限）：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files couldn't be moved to Trash (possibly no permission): %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件无法移到废纸篓（可能没有权限）：%2$@"
+          }
+        }
+      }
+    },
+    "%lld 个文件的原位置已经有同名文件，放回时改成了：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files had a same-named file in their original place and were put back as: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件的原位置已经有同名文件，放回时改成了：%2$@"
+          }
+        }
+      }
+    },
+    "%lld 个文件没能放回（废纸篓已清空，或文件已被挪走）：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld files couldn't be put back (Trash was emptied or the file was moved): %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个文件没能放回（废纸篓已清空，或文件已被挪走）：%2$@"
+          }
+        }
+      }
+    },
+    "已重做：%lld 个移到废纸篓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redone: %lld moved to Trash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重做：%lld 个移到废纸篓"
+          }
+        }
+      }
+    },
+    "移之前会逐个核对文件没有改过（改过的会跳过）。可以马上按 ⌘Z 放回，30 天内也能在「清理记录」里恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each file is checked first and skipped if it changed. Press ⌘Z to put them back right away, or restore them from Cleanup History within 30 days."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移之前会逐个核对文件没有改过（改过的会跳过）。可以马上按 ⌘Z 放回，30 天内也能在「清理记录」里恢复。"
+          }
+        }
+      }
+    },
+    "隐藏详情": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏详情"
+          }
+        }
+      }
+    },
+    "显示详情": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示详情"
+          }
+        }
+      }
+    },
+    "缩略图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thumbnails"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩略图"
+          }
+        }
+      }
+    },
+    "列表 / 缩略图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List / Thumbnails"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表 / 缩略图"
+          }
+        }
+      }
+    },
+    "全部建议 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Suggestions %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部建议 %lld"
+          }
+        }
+      }
+    },
+    "待确认 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Review %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待确认 %lld"
+          }
+        }
+      }
+    },
+    "已处理 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handled %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理 %lld"
+          }
+        }
+      }
+    },
+    "全部建议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Suggestions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部建议"
+          }
+        }
+      }
+    },
+    "已处理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理"
+          }
+        }
+      }
+    },
+    "还没有处理过的建议。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No handled suggestions yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有处理过的建议。"
+          }
+        }
+      }
+    },
+    "这里没有要处理的建议。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to review here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里没有要处理的建议。"
+          }
+        }
+      }
+    },
+    "把选中的文件标到建议的主题（↩，不移动文件）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag the selected files with the suggested topic (↩, files aren't moved)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把选中的文件标到建议的主题（↩，不移动文件）"
+          }
+        }
+      }
+    },
+    "选一个主题（也可以按 1–9）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a topic (or press 1–9)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选一个主题（也可以按 1–9）"
+          }
+        }
+      }
+    },
+    "不处理这些建议（⌫）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip these suggestions (⌫)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不处理这些建议（⌫）"
+          }
+        }
+      }
+    },
+    "以后扫描不再给这些文件出建议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't suggest these files in future scans"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后扫描不再给这些文件出建议"
+          }
+        }
+      }
+    },
+    "↩ 确认 · ⌫ 忽略 · 1–9 改主题 · 空格 快速查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ Confirm · ⌫ Ignore · 1–9 Topic · Space Quick Look"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ 确认 · ⌫ 忽略 · 1–9 改主题 · 空格 快速查看"
+          }
+        }
+      }
+    },
+    "确认 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认 %lld 个"
+          }
+        }
+      }
+    },
+    "这 %lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These %lld Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这 %lld 个文件"
+          }
+        }
+      }
+    },
+    "移到废纸篓（%lld 个）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash (%lld)…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移到废纸篓（%lld 个）…"
+          }
+        }
+      }
+    },
+    "还没有主题：按 1–9 选一个，或者右键「改主题」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No topic yet: press 1–9 to pick one, or right-click › Change Topic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有主题：按 1–9 选一个，或者右键「改主题」"
+          }
+        }
+      }
+    },
+    "没有第 %lld 个主题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no topic %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有第 %lld 个主题"
+          }
+        }
+      }
+    },
+    "把 %lld 个文件移到废纸篓？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %lld files to Trash?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 %lld 个文件移到废纸篓？"
+          }
+        }
+      }
+    },
+    "只在云端或硬盘没连上的文件不预览（不会下载）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files that are only in the cloud or on a disconnected drive aren't previewed (nothing is downloaded)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在云端或硬盘没连上的文件不预览（不会下载）"
+          }
+        }
+      }
+    },
+    "判断依据：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判断依据：%@"
+          }
+        }
+      }
+    },
+    "建议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议"
+          }
+        }
+      }
+    },
+    "依据不多、或者两个主题都像：选一个主题，或者忽略": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Little evidence, or it fits two topics: pick a topic or ignore it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依据不多、或者两个主题都像：选一个主题，或者忽略"
+          }
+        }
+      }
+    },
+    "确认、忽略、不再建议过的（可以撤回）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed, ignored or never-suggest items (can be undone)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认、忽略、不再建议过的（可以撤回）"
+          }
+        }
+      }
+    },
+    "只建议、不移动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggests only, never moves"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只建议、不移动"
+          }
+        }
+      }
+    },
+    "「确认」「改主题」只是在拾掇里把文件标到主题，不会移动、改名或删除任何文件；只有右键「移到废纸篓」会动文件（先核对、可撤销）。文字只在本机读取（每个文件最多 2500 字），存下来的摘要和依据会隐藏身份证号、手机号、银行卡号。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm and Change Topic only tag files inside Shiduo — nothing is moved, renamed or deleted. Only right-click › Move to Trash touches files (checked first, undoable). Text is read on this Mac only (up to 2,500 characters per file); saved summaries and reasons hide ID, phone and bank card numbers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「确认」「改主题」只是在拾掇里把文件标到主题，不会移动、改名或删除任何文件；只有右键「移到废纸篓」会动文件（先核对、可撤销）。文字只在本机读取（每个文件最多 2500 字），存下来的摘要和依据会隐藏身份证号、手机号、银行卡号。"
+          }
+        }
+      }
+    },
+    "按 %lld 把选中的文件归到「%@」；也可以把文件拖到这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press %1$lld to put the selected files in “%2$@”, or drag files here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 %1$lld 把选中的文件归到「%2$@」；也可以把文件拖到这里"
+          }
+        }
+      }
+    },
+    "把文件拖到这里归到「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag files here to put them in “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把文件拖到这里归到「%@」"
+          }
+        }
+      }
+    },
+    "选中一个文件，这里显示判断依据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a file to see why it was suggested"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中一个文件，这里显示判断依据"
+          }
+        }
+      }
+    },
+    "↩  确认": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩  Confirm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩  确认"
+          }
+        }
+      }
+    },
+    "⌫  忽略": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫  Ignore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌫  忽略"
+          }
+        }
+      }
+    },
+    "1–9  归到左栏第 N 个主题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–9  Put in the Nth topic on the left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–9  归到左栏第 N 个主题"
+          }
+        }
+      }
+    },
+    "空格  快速查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space  Quick Look"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空格  快速查看"
+          }
+        }
+      }
+    },
+    "⇧ / ⌘ 点按、拖动框选：多选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧ / ⌘ click or drag a box: select several"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧ / ⌘ 点按、拖动框选：多选"
+          }
+        }
+      }
+    },
+    "已选 %lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Files Selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 个文件"
+          }
+        }
+      }
+    },
+    "用上面的按钮或快捷键一起处理：↩ 确认、⌫ 忽略、1–9 改主题。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the buttons above or shortcuts: ↩ Confirm, ⌫ Ignore, 1–9 Topic."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用上面的按钮或快捷键一起处理：↩ 确认、⌫ 忽略、1–9 改主题。"
+          }
+        }
+      }
+    },
+    "判断依据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判断依据"
+          }
+        }
+      }
+    },
+    "没有记下依据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reason recorded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有记下依据"
+          }
+        }
+      }
+    },
+    "关键词": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keywords"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关键词"
+          }
+        }
+      }
+    },
+    "开头的文字（已隐藏敏感信息）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening Text (sensitive info hidden)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开头的文字（已隐藏敏感信息）"
+          }
+        }
+      }
+    },
+    "硬盘没连上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drive not connected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬盘没连上"
+          }
+        }
+      }
+    },
+    "还没有。在建议上点右键，选「以后不再建议」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None yet. Right-click a suggestion and choose Never Suggest."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有。在建议上点右键，选「以后不再建议」。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
