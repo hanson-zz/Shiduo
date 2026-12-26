@@ -149,6 +149,10 @@ targets:
       - path: Sources/Model/FolderBackupLogic.swift
       # 工作区（Pro）：模型与存取（带版本号、宽松解码）、来源状态（离线 / 找不到）、统计、扫描、打包 ZIP（不覆盖同名）。
       - path: Sources/Model/WorkspaceLogic.swift
+      # 工作区配置的读写顺序和备份（第一次启动、再次启动、损坏 / 新版本配置），测试用独立的 UserDefaults suite。
+      - path: Sources/Model/WorkspacePersistence.swift
+      # 打包安全：拾掇自己的临时目录 + 扩展属性 + 清单、停子进程有时限、不覆盖地改名、条目不跟符号链接出来源。
+      - path: Sources/Model/WorkspaceZipSafety.swift
       # 性能实测（Perf* 测试）用到的真实代码：读文件夹、排序、缩略图、性能打点。
       - path: Sources/Model/FileItem.swift
       - path: Sources/Model/FileSortKey.swift
